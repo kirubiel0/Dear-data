@@ -1,79 +1,120 @@
-// Dear Data 100 - Police Vehicle Diary
-// A creative visualisation of 25 days of observations.
-// Each column is one day, and each dot represents one police vehicle.
-// Blue dots: sirens and/or blue lights switched on.
-// Grey dots: no emergency signals observed.
+// Dear Data 100 — A Diary of Police Vehicle Sightings
+// Based on 61 real daily observations from 10 October to 9 December 2026.
+// Each dot represents one police vehicle seen on that day.
+// Blue = sirens and/or blue lights activated; grey = not activated.
+// No mouse or keyboard interaction is required.
 
 Table observations;
+PFont diaryFont;
 
 void setup() {
-  size(1400, 790);
+  size(1400, 850);
   smooth();
+  diaryFont = createFont("SansSerif", 16);
+  textFont(diaryFont);
+
+  // The CSV must be inside the sketch's data folder.
   observations = loadTable("police_vehicles_observations.csv", "header");
-  println("Days: " + observations.getRowCount());
-  println("Total vehicles: " + sumColumn("vehicles_seen"));
-  println("Emergency signals: " + sumColumn("emergency_active"));
+  if (observations == null) {
+    println("ERROR: CSV file missing from the data folder.");
+    exit();
+    return;
+  }
+
+  println("Days recorded: " + observations.getRowCount());
+  println("Total police vehicles: " + sumColumn("vehicles_seen"));
+  println("Sirens/lights active: " + sumColumn("emergency_active"));
+  noLoop(); // A static diary; redraw once when the program starts.
 }
 
 void draw() {
   background(18, 30, 47);
-  textFont(createFont("SansSerif", 16));
   textAlign(LEFT);
-  fill(255);
-  textSize(32);
-  text("A DIARY OF POLICE VEHICLE SIGHTINGS", 65, 65);
+  fill(246, 249, 252);
+  textSize(34);
+  text("A DIARY OF POLICE VEHICLE SIGHTINGS", 65, 73);
   textSize(18);
-  fill(171, 196, 219);
-  text("One dot = one vehicle. Blue = sirens and/or blue lights on.", 65, 105);
+  fill(172, 195, 217);
+  text("10 October - 9 December 2026  |  One dot = one vehicle", 65, 110);
+
+  // Legend and automatically calculated statistics.
+  fill(42, 166, 255);
+  circle(75, 155, 14);
+  fill(215, 228, 240);
+  textSize(15);
+  text("Sirens and/or blue lights on", 93, 161);
+  fill(146, 164, 184);
+  circle(357, 155, 14);
+  fill(215, 228, 240);
+  text("No emergency signals observed", 375, 161);
 
   int days = observations.getRowCount();
-  float gap = (width - 135.0) / days;
-  float baseline = 625;
+  int vehiclesTotal = sumColumn("vehicles_seen");
+  int emergencyTotal = sumColumn("emergency_active");
+  float share = vehiclesTotal == 0 ? 0 : 100.0 * emergencyTotal / vehiclesTotal;
+  textSize(17);
+  fill(248);
+  text(days + " days", 740, 160);
+  text(vehiclesTotal + " vehicles", 850, 160);
+  text(emergencyTotal + " emergency active", 1005, 160);
+  text(nf(share, 0, 1) + "%", 1290, 160);
 
-  stroke(66, 87, 106);
-  line(60, baseline + 19, width - 45, baseline + 19);
+  // Two lines of up to 31 days keep the full 61-day diary readable.
+  int columnsPerRow = 31;
+  float gap = (width - 130.0) / columnsPerRow;
+  float[] baselines = {395, 743};
+
+  // Day groups are labelled separately so October-December is legible.
+  textSize(15);
+  fill(169, 193, 215);
+  text("DAYS 01–31  •  10 OCT – 09 NOV", 65, 191);
+  text("DAYS 32–61  •  10 NOV – 09 DEC", 65, 495);
+
+  stroke(62, 81, 102);
+  line(60, baselines[0] + 17, width - 50, baselines[0] + 17);
+  line(60, baselines[1] + 17, width - 50, baselines[1] + 17);
   noStroke();
 
   for (int i = 0; i < days; i++) {
-    TableRow row = observations.getRow(i);
-    int vehicles = row.getInt("vehicles_seen");
-    int emergency = row.getInt("emergency_active");
-    String date = row.getString("date");
-    String shortDate = date.substring(8, 10) + "/" + date.substring(5, 7);
-    float x = 65 + gap * (i + 0.5);
+    TableRow entry = observations.getRow(i);
+    int count = entry.getInt("vehicles_seen");
+    int emergency = entry.getInt("emergency_active");
+    String isoDate = entry.getString("date");
+    String shortDate = isoDate.substring(8, 10) + "/" + isoDate.substring(5, 7);
 
-    // Stack one dot for each police vehicle observed on that day.
-    for (int dot = 0; dot < vehicles; dot++) {
-      if (dot < emergency) {
-        fill(42, 166, 255); // Sirens and/or blue lights activated
-      } else {
-        fill(146, 164, 184); // No emergency signals observed
-      }
-      circle(x, baseline - (dot * 25), 15);
+    int row = i / columnsPerRow;
+    int col = i % columnsPerRow;
+    if (row >= baselines.length) break;
+
+    float x = 65 + gap * (col + 0.5);
+    float baseline = baselines[row];
+
+    // Draw a stack of dots: blue first, then grey.
+    for (int dot = 0; dot < count; dot++) {
+      if (dot < emergency) fill(42, 166, 255);
+      else fill(146, 164, 184);
+      circle(x, baseline - dot * 11, 12);
     }
 
     textAlign(CENTER);
-    fill(230);
-    textSize(12);
-    text(shortDate, x, baseline + 45);
-    textSize(15);
-    text(vehicles, x, baseline + 70);
+    textSize(11);
+    fill(225, 235, 244);
+    text(shortDate, x, baseline + 33);
+    textSize(14);
+    text(count, x, baseline + 55);
   }
-
   textAlign(LEFT);
-  fill(220);
-  textSize(19);
-  text("Recorded: " + days + " days", 65, 751);
-  text("Vehicles: " + sumColumn("vehicles_seen"), 300, 751);
-  text("Emergency active: " + sumColumn("emergency_active"), 525, 751);
+  fill(166, 186, 205);
+  textSize(14);
+  text("Personal sightings recorded daily; these are observations, not official police statistics.", 65, 836);
 }
 
-// A method: receives a column name and RETURNS the sum of that column.
-// Explain this method in the coding check-in.
+// A METHOD THAT RETURNS A VALUE:
+// It takes the name of a CSV column and adds up its numbers.
 int sumColumn(String columnName) {
   int sum = 0;
   for (int i = 0; i < observations.getRowCount(); i++) {
-    sum = sum + observations.getRow(i).getInt(columnName);
+    sum += observations.getRow(i).getInt(columnName);
   }
   return sum;
 }
