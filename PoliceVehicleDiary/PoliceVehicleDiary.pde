@@ -107,6 +107,11 @@ void draw() {
   fill(166, 186, 205);
   textSize(14);
   text("Personal sightings recorded daily; these are observations, not official police statistics.", 65, 836);
+
+  // Save the FULL 1400 x 850 canvas, including the part hidden by the taskbar.
+  // setup() uses noLoop(), so this runs only once per launch.
+  saveFrame("DearData_Final_Visualisation.png");
+  println("Saved full visualisation: DearData_Final_Visualisation.png");
 }
 
 // A METHOD THAT RETURNS A VALUE:
